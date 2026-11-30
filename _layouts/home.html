@@ -5,8 +5,9 @@ layout: default
 {{ content }}
 {% assign contentwonl = content | strip_newlines %} {% unless contentwonl == ""  %} <br /> {% endunless %} <!-- add line break if there is any content -->
 
-{%- assign math = site.posts | where: "section", "math" -%}
-{%- assign posts = site.posts | where_exp: "p", "p.section != 'math'" -%}
+{%- assign listed = site.posts | where_exp: "p", "p.hidden != true" -%}
+{%- assign math = listed | where: "section", "math" -%}
+{%- assign posts = listed | where_exp: "p", "p.section != 'math'" -%}
 {%- assign date_format = "%Y-%m-%d" -%}
 
 <div class="home-col">
