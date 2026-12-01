@@ -104,13 +104,19 @@ p50 is the cutoff latency that separates the best 50% from the 50% slowest reque
 
 ## What is elasticity?
 
-Elasticity measures the increase in throughput proportional to resources scaling.
+Elasticity measures the increase in throughput or latency proportional to resources scaling.
 
 The elasticity can be horizontal (adding more nodes) or vertical (adding more resources).
 
 ## Resource Efficiency
 
+Throughput gains are only efficient if resource utilization remains optimal. This includes metrics such as CPU load, memory consumption, I/O disk.
 
+## Little Law
+
+Given a system that satisfies requests, the average number of requests that are in the system ($L$) are given by the number of requests satisfied in a time interval ($T$) times the median time to process the request ($\lambda$).
+
+$$L = T * \lambda$$
 
 ## When you inherit a system that is "slow" with no baseline metrics, what is your exact step-by-step triage methodology from minute zero?
 
