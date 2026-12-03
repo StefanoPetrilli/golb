@@ -3,6 +3,7 @@ title: Notes on Interview Questions
 layout: post
 permalink: /interview/
 math: true
+mermaid: true
 section: math
 hidden: true
 ---
@@ -16,6 +17,45 @@ in memory is called a process.
 
 A process has: virtual address space, one or more threads, each of which with his own execution
 state (PC, register file) and kernel resources (files, sockets, ...).
+
+```mermaid
+graph TD
+    P["Process<br/>a running instance of a program"]
+    P --> VAS
+    P --> KERNEL
+
+    subgraph VAS["Virtual address space (what the program sees)"]
+        direction TB
+        STK["Stacks, one per thread<br/>local variables, call history (private)"]
+        HEAP["Heap and shared libraries<br/>dynamic memory (new / malloc), shared code"]
+        DATA["Data and BSS<br/>global and static variables (shared)"]
+        TEXT["Text (code)<br/>compiled instructions (read-only)"]
+        STK ~~~ HEAP ~~~ DATA ~~~ TEXT
+    end
+
+    subgraph KERNEL["OS bookkeeping (kernel space)"]
+        direction TB
+        PCB["Process Control Block (the house deed)<br/>PID, memory map (page table), open files and sockets"]
+        T1["Thread 1 state<br/>TID, status: Running, registers"]
+        T2["Thread 2 state<br/>TID, status: Waiting, registers"]
+        PCB --> T1
+        PCB --> T2
+    end
+```
+
+## What is a thread?
+
+We need to make a distinction between phisical threads and software threads.
+
+Physical threads represent an physical execution context (registers, PID, PC, pipeline) in the CPU.
+
+Software threads are the book keeping that the OS keeps (stack, heap, PC, register file, etc ).
+
+For a software thread tobe executing there must be an exdcutino unit executing instructions or
+some other resources doing some work (e.g. I/O operation from disk).
+
+It is useful to have multiple sw threads even in a single threaded machine in order to keep the cpu
+busy when one thread is doing I/O operations.
 
 ## What are the latencies of registers, L1, L2, L3 cache, access to RAM and access to SSD?
 
@@ -39,6 +79,21 @@ spatial locality.
 One cache line is one of these fixed-size blocks.
 
 In modern hardware it's 64 bytes.
+
+## What is eBPF?
+
+It's like a kernel module wich is written in a subset of C or Rust and that goes through a
+verifier and a jit compiler before being mounted into a sandobox in the kernel.
+
+One advantage is that it cannot crash the kernel because of the verification and sandbox.
+
+Another advantage is that we can attach an eBPF probe to a binary that is already running without
+stopping nor recompiling it.
+
+if we are trying to measure syscall and stuff that already happens in the kernel, eBPF is the
+best because it spares the kernel to user space jump. If we are measuring stuff happening
+in the user space, we have to pay the kernel to user space jump so it's not that
+attractive anymore.
 
 ## Why cache alignment is important?
 
@@ -118,6 +173,47 @@ Given a system that satisfies requests, the average number of requests that are 
 
 $$L = T * \lambda$$
 
+## What is QoS?
+
+Quality of Service, defines the priority each workload needs to be given so that the most important
+workloads performance are not degraded. It also defines how the resources are allocated to different
+workloads or users.
+
+## What is SLA?
+
+Service Level Agreement, is a contractual agreement on how the software or service is going to work.
+In the case of cloude services, it contains for instance, the percentage of time a service should be
+reachable, or, how long the service should take to do a given task.
+
+If these are breached, compensations might need to be given to clients.
+
+## What is an Environment Variable?
+
+An environment variable is a pair of string where the first is the name of the variable and the
+second is the value associated with it.
+
+When a process is created, it inherits all the environment variables from the process that started
+it and has a copy of the variables in the private address space.
+
+## When we have performance tests running in the CI, how do we minimize false positive?
+
+The bare minimum is having a controlled environment. For instance, avoid using VMs that run on
+shared metal (GH runners) OR that run other workloads apart from the performance tests.
+
+Set percentage threshold AND constant threshold. Throw a warning like a comment on the PR when one of the two
+is passed and only fail the gate when both thresholds are passed. This takes care of fast
+benchmarks where if we go from 5ms to 6ms we have a 20% increase, but, realistically that change is
+just noise.
+
+Another case where there should be an hard file is anytime the measures surpass the expected QOS
+metrics.
+
+Rather than comparing the single data point, use weightet rolling average of the last runs.
+
+This should take care of 90% of the cases. But, if still getting false positive, statistical tests
+like the _Man-Witney U_ can be used to distinguish if the changes in the measured distribution of
+values is statistically meaningfull or if it can be attributed to noise.
+
 ## When you inherit a system that is "slow" with no baseline metrics, what is your exact step-by-step triage methodology from minute zero?
 
 I first define slow: what is the process, the endpoint, the job, etc., that is slow, and what is the
@@ -136,7 +232,120 @@ we can think about measuring the latency percentiles.
 The next step might be profiling the software to get a clear understanding of what it is
 spending time doing: look at the metrics and CPU counters to find obvious culprits.
 
+## WTF C++26??
+
+I put C++26 there as a signal that I track the language actively and care about modern idioms. I have to admit it is indeed a "click bait", I do not claim mastery on a brand-new standard.
+
+Here are the modern C++ features I actually use and have reasoned through—and:
+
+unique and shared pointers: what I like is that the programmer needs to be less clever and the code becomes correct by design if shared and unique pointer are used as intended
+constexpr and consteval: it improves the ergonomic and make the code much more readable, make the code fail fast, while paying 0 runtime cost.
+span:
+
+the feature I am looking the most forward is inplace_vector. In the cases where our vector will grow up to N that is known a compile time, inplace_vector is a drop in replacement to vector which saves dereference and does zero heap allocation which is potentially huge benefits for cache locality and cache alignment
+
+## How do you find a bug or performance regression in the last n commits.
+
+git bisect allows us to mark a good and bad commit and automatically performs a binary search of
+the commit where the bug or performance regression was introduced.
+
+We can even add a script that is automatically used to determine whether that is the commit where
+the regression was introduced.
+
+# WAR STORIES
+
+## Rule engine
+
+This was a green field project. The software already had a rule engine but it was legacy and not
+flexible enough to support the new use cases that the user were demanding.
+
+The core of the rule engine uses an algorithm called RETE aglorithm that is the state of the art
+algorithm for rule evaluation. The open challenges were more regarding scaling horizontally while
+also supporting statefull rules.
+
+This service is not interactive but batch, still, the user expects to be notified if something
+that needs his attention happens in a timely manner. So the SLO (service level objective) was to
+optimize for throughput and for latency that is less than 1 second.
+
+The first step we did was to identify the metrics we cared about, then create a dashboard using
+DataDog and create nightly performance tests which are executed before every PR merge and every
+night on main.
+
+The first obstacle we encountered is that the runners we were using for our CI/CD were VMs and we
+had little control over the execution environment. This was resulting in results all over the place.
+I switched to a dedicated server and the measures started making sense.
+
+One of the first failures we were handlind, given the very high amount of input data and given that
+.NET is a managed language were garbage collections pauses that would be very long and often
+be the cause of failing the SLO.
+
+I pushed to replace the validation that was scattered within the service with parsing at the
+boundaries. Rather than moving around weak types like stirngs, I proposed to create strongly typed
+objects and parse the incoming string into these objects.
+Once that was done, which already gave us a big speed up, we also started passing Span and ReadOnlySpan
+inside the service to avoid allocating again strings or sub-arrays.
+
+We also used a MemoryPool to allocate string buffers so we could manually deallocate the stirngs
+when we finished processing the corresponding incomign fact to reduce the work of the GC.
+
+## LLVM-MCA in research group
+
+In the first year of my master I secured a research scholarship as a research assistnt. The group
+was working on a paper on compilers. They needed to know the heuristics that govern predication
+and speculatino on ARM processors.
+
+Predication instructions avoid a branch by replacing it with a multipilcation or other arithmetic
+instructions.
+
+An example of predication in high level code:
+
+int sum_odd = 0;
+for (const auto& v : array) {
+  sum_odd += v * (v % 2);
+}
+
+but predication is also at instruction level:
+
+in arm assembly the classical example is CSEL which apart from the address to move, also
+take a flag and only does the move if the flag is positive.
+
+The compiler needs to constantly decide whether predication or speculation (using the branch
+predictin) would yield better results in a piece of code.
+
+Obviously, the compiler does so at compile time so the informatinos available are limited.
+
+During my effort, I could write many microbenchmarks and identify various situations where the
+compiler would reliably yield sub optimal assembly.
+
+For instance, one case where the predication would beat speculation is when the branch predictor
+cannot learn the check behaviour (for instance, when the variable in the if is just a random
+variable).
+
+This was before LLMs, so understanding why LLVM decided to compile a piece of code using
+predication or not, required opening the code and investigating thousands of line and piecing
+toghether comments scattered in the code.
+
+Microbenchmarks are also difficult to measure and sensitive to other workloads running on the
+same machine, and they require to have processors of the specific architecture we wanted to measure.
+So eventually we also involved LLVM-MCA which is a microarchitecture simulator to have more
+deterministic benchmarks.
+
+LLVM-MCA has a model of how various architectures work, they have some estimation of how many cycles
+each instruction takes and how the pipeline works in order and out of order. LLVM-MCA takes the
+assembly and runs it through this simulator to deterministically tell what is the optimistic
+amount of cycle the assembly will need assumign that no pre emption and os on happens.
+
+The goal was to find better heuristics for compilation. I have left the project when I finished my
+first year of the master to start working at the job where I am currently working and I am not
+aware of how this project evolved.
 
 ----
+
+## What does '&' do in C?
+
+## What does '*' do in C?
+
+
+
 
 TODO: detect and fix cache alignment problems using perf.

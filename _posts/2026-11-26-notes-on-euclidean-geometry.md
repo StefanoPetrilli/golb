@@ -6,6 +6,8 @@ math: true
 section: math
 ---
 
+# Lines
+
 Two rects that have equal slope will either be the same rect or never meet. These are also named
 parallel rects. If we sample the distance of the two rects at any point on the plane they will
 always have the same distance.
@@ -35,5 +37,33 @@ goes through $B$ and continues infinitely.
 <canvas id="plane-canvas" width="300" height="180" style="box-sizing: border-box; border: 3px solid #cbbec2; max-width: 100%;" aria-label="Line, segment and ray on one plane"></canvas>
 <script src="{{ '/assets/geometry/lines.js' | relative_url }}" defer></script>
 
+A transversal is a line that intersects two parallel lines at different points.
+When this happens:
+
+- Angles in the same matching corners are congruent.
+- Consecutive angles are supplementary ($180 \degree$)
+- Alternate interior angels and alternate exterior angels are supplementary ($180 \degree$)
 
 Given a point $c$, if we draw all the points at distance $x$ from $c$, we end up with a circle.
+
+# Parallelograms
+
+$$ Squares \subset Rectangle \subset Parallelograms$$
+$$ Squares \subset Rhombuses \subset Parallelograms$$
+
+A planar figure is a Parallelogram if it has two pairs of opposide parallel side.
+
+To prova that a figure is a parallelogram we can use:
+
+- Both pairs of opposite sides are parallel
+- Both pairs of opposite sides are congruent
+- One pair of opposite side is both parallel and congruent
+- Both pairs of opposite sides are congruent
+- Diagonals bisect each others
+
+If the diagonals are perpendicular. Then it's a Rhombus.
+If the diagonals are congruent. Then it's a Rectangle.
+
+If it has four $90 \degree$ sides, it's a square.
+
+A square is a particular type of rectangle or Rhombus where the 4 sides are congruent.
