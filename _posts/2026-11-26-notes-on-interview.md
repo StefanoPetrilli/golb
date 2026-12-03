@@ -80,6 +80,79 @@ One cache line is one of these fixed-size blocks.
 
 In modern hardware it's 64 bytes.
 
+## What do ⁠ -O0 ⁠, ⁠ -O2 ⁠, ⁠ -O3 ⁠, ⁠ -march=native ⁠, LTO and PGO each change? Which would you benchmark with, and what risks come with them?
+
+-O represent the optimization level. Each compiler decides what optimization apply depending on the
+optimization level passed. There is not fixed rule on what are the optimizations applied for each
+level, but, as a rule of thumb, the compilation time is going to progressively increase from 0 to 3,
+the performance is expected to increase from 0 to 3 even tough this is not necessarly true,
+the binary size is going to grow from 0 to 3.
+
+In -O0 minimal optimizatinos are applied and the compilation time is expected to be fast, this is
+also the optimization level that is most adapt to debugging.
+
+The optimization that can be applied in the compilatino are: inlining, vectorization.
+
+I would run my benchmark with the same optimization level that is used in production which is
+generally O2 or O3. I would also consider checking if O2 or O3 are faster as part of the validatino
+pipeline.
+
+-march=native tells the compiler to use the optimization specific of the hardware where it is compiling.
+One can select a specific architecture if the one where the program is going to run is different
+from where it is being compiled.
+
+PGO is Profiler-Guided Optimization: the compiler only has available compilation time informations.
+If we have some input that are representative of the real workload, we can instrument the program
+and run it in these inputs to give the compiler more informations. With that, the compiler will
+have more information and possibly be able to make better decision in the compilation.
+The risk is, that if the sample workload differs from the real workload or if the real workload
+changes, these decision might reveal the wrong ones. It increases complexity.
+
+## How do you use Compiler Explorer to check whether a function was inlined or vectorized? What does ⁠ restrict ⁠ tell the compiler?
+
+I compile the code using the same flags and variables that I would use in production, I go to the
+functino or region of the code I am interested in and I see if the code was inlined, or, if there
+are vectorization instructions which suggest vectorization.
+
+restrict tells the compiler that no other pointer is going to aliase with a pointer. This means that
+the compiler can keep the referenced values in a register and does not need to look at the value
+again to check if someone modifie the value.
+
+## A 10M-element ⁠ push_back ⁠ loop is slow. What's happening and how do you fix it? Compare ⁠ map ⁠, ⁠ unordered_map ⁠ and a sorted flat vector for 1M lookups, and say what a bad hash does.
+
+Unless the programmer already took care of it, by default the vector is given a container of 0 size.
+When the container the allocated memory is filled with objects, more memory needs to be
+allocated. The whole container needs to be written somewhere else
+in a contiguous memory region which means that a huge amount of memory needs to be allocated and the
+content of the old memory needs to be mem copied.
+
+If we already know we are going to insert N elements, we can expand the container by using:
+
+vec.reserve(N)
+
+this avoid having to request more memory. If we know the size at compile time (and this is easier
+in modern c++ with metaprogramming) we can instead use an array and index rather than push_back.
+
+If we have contiguous data and we need to address it, probably vector is the best one becuase it
+costs nothing and if we end up accessing contiguous regions we benefit from cache locality.
+
+unordered_map uses a hash function which has a constant cost but still a cost and does not benefit
+from cache locality.
+
+map uses a red-black tree and keeps the element in a tree which means that any search costs a tree
+traversal which is asyntotically O(log n).
+
+A bad hash will generate collisions. There are attack that make finding an element cost O(n).
+
+## Two threads each increment their own counter, but the counters sit next to each other in memory, and the program scales negatively. Explain it at the cache-coherence level, fix it, and say how you'd verify.
+
+The counters share the same cache line and each might be on different physical cores, so the L1/L2
+whihc is not shared keeps being evicted from the other core as one modify his own counter.
+
+You can pad one counter so that they end up in two different cache line.
+
+Run perf stats and look at the cache misses.
+
 ## What is eBPF?
 
 It's like a kernel module wich is written in a subset of C or Rust and that goes through a
