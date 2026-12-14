@@ -589,6 +589,56 @@ I expect the atomic to be better than mutex at any thread count except perhaps w
 Finally, if each thread has his won counter which is not shared and incremented independently and then reduced to a single value, each thread can get maximum utilization and with 32 threads reducing the counters has a negligible cost.
 The only trap to avoid in this case is false sharing. If we truly want max utilization and we are in a processor with thread level parallelism like hyperthreading, when possible, we would get better performances if we could map each thread to a different phisical core rather than having two threads sharing one phisical core.
 
+## ACK and NACK
+
+In a system that sends messages back and fort on a medium that is not realiable, we need a way to
+acknowledge message or ask for a retransmission.
+Let's give for granted the message index.
+
+We have to possible strategies to acknowledge:
+1 - ACK: when we receive a packet, we immediately send an ACK to the sender. The sender has expects
+to receive an ACK within a certain time, if the ACK is not received it automatically resends the
+packet.
+2 - NOACK: when we expect a packet we start a timer, if the tamer expires and we did not receive
+the packet yet, we send a NOACK to the sender.
+
+The obvious fault of ACK is that if we send many packets, we can end up with a lot of congestion
+just because of ACKs. The positive side is that it recover faster from messages that are not
+received.
+
+On the other hand, NOACK takes longer to recover but sends less messages on the medium. Because
+NACK can also get lost, the sender needs to keep the data buffered for longer.
+
+A mitigation for ACK, is to not ACK single packets but use comulative ACK and selective ACK. These
+are middle point between the two solutions. Now it might still take a bit longer to recover from a
+lost packet but still not as much as NOACK while the traffic of ACK is not as bad.
+
+ACK is best for 1 to 1. NACK is best for broadcasting.
+
+## Design a reliable delivery protocol over UDP for one publisher and many
+## subscribers. What do you need (sequence numbers, ACKs or NACKs, heartbeats,
+## retransmission), and where does it break?
+
+We can steal the sequence number + timestamp idea from TCP. Because there are many subscriber,
+we can't rely on ACKs because we would potentially drown the producer of ACK if there are millions
+of subscribers. We have to rely on NACKs. This means we need a policy to delete the sent data from
+the buffer after a certain period of time when we consider it would be unlikely that a subscriber
+did not receive them.
+
+We need the hearthbeat from the producer to the consumers. The hearthbeat tells the consumers what
+is the current sequnce number. Without an hearthbeat, the consumer has not way to know that a packet
+that needed to receive is not received. Hearthbeat are unreliable and idempotent so even if many are
+lost eventually one would land and that signal what is the last packet transmitted.
+
+Where it breaks:
+
+- Potentially the producer might be swamped by NACKs. This can be avoided by adding a random
+interval before a NACKs so that not all the subscriber ask for the same packet at the same time and
+probably only a few asks for it and is retransmitted to everyone.
+- If a subscriber is down for an exceptional long time or if it joins later, we need a way to
+retransmit all the data to him.
+- Network partition cuts out the consumers.
+
 ## SOLID principles
 
 - Single Responsibility Principle: one object should do one thing and one thing only
