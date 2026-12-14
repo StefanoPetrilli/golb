@@ -635,6 +635,10 @@ perf lock record
 perf lock report
 perf lock contention
 
+To look at cache line invalidation:
+perf c2c record
+perf c2c report
+
 strace -c ./executable
 prints a table for each system call
 
