@@ -9,7 +9,7 @@ section: math
 # Lines
 
 Two rects that have equal slope will either be the same rect or never meet. These are also named
-parallel rects. If we sample the distance of the two rects at any point on the plane they will
+parallel rects ($\parallel$). If we sample the distance of the two rects at any point on the plane they will
 always have the same distance.
 
 If two rects have different slopes, on an infinite plane they will eventually intersect and are
@@ -46,6 +46,16 @@ When this happens:
 
 Given a point $c$, if we draw all the points at distance $x$ from $c$, we end up with a circle.
 
+Two lines are congruent ($\cong$) when they have the same exact size and shape. They can be mapped
+on one on top of each other just by using translation and rotations.
+
+Two lines are said to bisect each other when they intersect at a point tha is the midpoint of both
+segments.
+
+# Vertical and adjacent angles
+
+<img src="{{ '/assets/geometry/vertical_adjacent_angles.png' | relative_url }}" alt="Vertical angles and adjacent angles">
+
 # Parallelograms
 
 $$ Squares \subset Rectangle \subset Parallelograms$$
@@ -58,12 +68,14 @@ To prova that a figure is a parallelogram we can use:
 - Both pairs of opposite sides are parallel
 - Both pairs of opposite sides are congruent
 - One pair of opposite side is both parallel and congruent
-- Both pairs of opposite sides are congruent
 - Diagonals bisect each others
 
 If the diagonals are perpendicular. Then it's a Rhombus.
 If the diagonals are congruent. Then it's a Rectangle.
 
-If it has four $90 \degree$ sides, it's a square.
+One more way to distinguish a Rectangle from a rhombus is that a Rectangle has 4 right angles while
+the rhombus does not.
+
+If it has four $90 \degree$ angles, it's a square.
 
 A square is a particular type of rectangle or Rhombus where the 4 sides are congruent.
