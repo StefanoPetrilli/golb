@@ -56,6 +56,17 @@ segments.
 
 <img src="{{ '/assets/geometry/vertical_adjacent_angles.png' | relative_url }}" alt="Vertical angles and adjacent angles">
 
+# Triangles
+
+Two triangles are said similar when their angles and proportions are the same.
+
+The Angle-Angle similarity states that when two angles of a tringle are congruent to two angles of
+another triangle, the two triangles are congruent.
+
+Proof: Given that the sum of the angles of a trinagle needs to be $180 \degree$, fixed two angles
+$\angle X$ and $\angle Y$ the only possible value of $\angle Z$ is
+$\angle Z = 180 \degree - \angle A - \angle X$.
+
 # Parallelograms
 
 $$ Squares \subset Rectangle \subset Parallelograms$$
